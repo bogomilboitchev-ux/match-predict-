@@ -1,20 +1,38 @@
 
 import streamlit as st
 import pandas as pd
-from data_fetcher import get_live_matches
 from model import load_model
-from config import MODEL_PATH, LIVE_UPDATE_INTERVAL
+from config import LIVE_UPDATE_INTERVAL
+from data_fetcher import get_live_matches
 import time
 import plotly.express as px
 from datetime import datetime
+import os
+import pickle
+import numpy as np
+import xgboost as xgb
+from sklearn.datasets import make_classification
+from sklearn.model_selection import train_test_split
+
+# Проверка дали моделът съществува, ако не – създаваме примерен модел
+if not os.path.exists("xgboost_model.pkl"):
+    st.warning("Моделът не е намерен, създаваме примерен модел...")
+    X, y = make_classification(n_samples=200, n_features=10, n_classes=3, n_informative=8, random_state=42)
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+    model_obj = xgb.XGBClassifier(use_label_encoder=False, eval_metric='mlogloss')
+    model_obj.fit(X_train, y_train)
+    with open("xgboost_model.pkl","wb") as f:
+        pickle.dump(model_obj,f)
+    st.success("Примерен модел е създаден!")
+
+# Зареждане на модела
+model = load_model()
 
 st.set_page_config(page_title="Live Футбол Прогнози", layout="wide")
 st.title("⚽ Live Футбол Прогнози – Streamlit Cloud")
 
-model = load_model()
 history_df = pd.DataFrame()
 placeholder = st.empty()
-
 color_map = {'Домакин':'#28a745','Равен':'#ffc107','Гост':'#dc3545'}
 HIGH_PROB_THRESHOLD = 0.7
 
